@@ -9,6 +9,7 @@ rm -rf "$SITE"
 mkdir -p "$SITE"
 cp -r "$ROOT/www/." "$SITE/"
 cp "$ROOT/serve.js" "$SITE/serve.js"
+cp "$ROOT/www/download-page.html" "$SITE/download-page.html" 2>/dev/null || true
 mkdir -p "$SITE/download" "$SITE/img"
 cp "$ROOT"/dist/jianjian-*.apk "$SITE/download/" 2>/dev/null || true
 cp "$ROOT"/dist/screenshots/03-preview-light.png "$SITE/img/preview-light.png" 2>/dev/null || true

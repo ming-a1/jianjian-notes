@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>简笺 · 文件下载</title><!-- 通用文件下载页模板：文件名指向 download/ 子目录 -->
+<style>
+:root{
+  --bg:#ffffff; --bg2:#f7f7f8; --ink:#111318; --ink2:#565b66; --ink3:#878d99;
+  --line:#e6e8ec; --accent:#4f46e5; --ok:#0f9d58;
+}
+@media(prefers-color-scheme:dark){
+  :root{ --bg:#0f1014; --bg2:#191b20; --ink:#f0f1f4; --ink2:#a5a9b3; --ink3:#6e737e; --line:#272a31; --accent:#7c78f7; --ok:#34c47c; }
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:15px;line-height:1.6;
+}
+.wrap{max-width:680px;margin:0 auto;padding:0 20px}
+
+header{display:flex;align-items:center;gap:12px;padding:22px 0 26px}
+.logo{width:38px;height:38px;border-radius:9px;flex:0 0 auto;display:grid;place-items:center;color:#fff;background:#4f46e5}
+.t{font-size:17px;font-weight:700;letter-spacing:.2px}
+.t small{display:block;font-size:12px;font-weight:400;color:var(--ink3);margin-top:1px}
+
+.summary{padding:4px 0 18px;color:var(--ink2);font-size:13.5px}
+.summary b{color:var(--ink);font-weight:600}
+
+ul{list-style:none;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+li{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--bg)}
+li+li{border-top:1px solid var(--line)}
+li:hover{background:var(--bg2)}
+.ext{width:36px;height:36px;border-radius:8px;flex:0 0 auto;display:grid;place-items:center;font-size:11px;font-weight:700;letter-spacing:.02em}
+.ext.apk{background:#ecfdf3;color:#0f9d58}
+.ext.zip{background:#eef1ff;color:#4f46e5}
+@media(prefers-color-scheme:dark){.ext.apk{background:#12291c;color:#34c47c}.ext.zip{background:#1d1e35;color:#8f8bff}}
+.f{flex:1;min-width:0}
+.f b{display:block;font-size:14px;font-weight:600}
+.f span{display:block;font-size:12px;color:var(--ink3);margin-top:2px}
+a.dl{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;
+  height:34px;padding:0 14px;border-radius:8px;text-decoration:none;
+  font-size:13px;font-weight:600;background:var(--accent);color:#fff;
+}
+a.dl:hover{filter:brightness(1.08)}
+a.dl.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
+a.dl.ghost:hover{border-color:var(--accent)}
+
+.tips{margin-top:22px;font-size:12.5px;color:var(--ink3);line-height:1.9}
+.tips b{color:var(--ink2);font-weight:600}
+.tips code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;background:var(--bg2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--ink2)}
+
+footer{padding:26px 0 40px;font-size:12px;color:var(--ink3);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+footer a{color:var(--ink2);text-decoration:none;border-bottom:1px solid var(--line)}
+footer a:hover{color:var(--accent)}
+.dot{opacity:.4}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="logo"><svg viewBox="0 0 24 24" width="20" height="20"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V6l6 6 6-6v13"/><path d="M20 8v6M17.6 11.6 20 14l2.4-2.4"/></g></svg></span>
+  <div class="t">简笺 · 文件下载<small>Markdown 笔记 · Android / Web</small></div>
+</header>
+
+<p class="summary">当前版本 <b>2.0.23</b>（versionCode 28）。手机装 App 选第一个；要源码和签名选第二个。</p>
+
+<ul>
+  <li>
+    <span class="ext apk">APK</span>
+    <span class="f"><b>简笺 App</b><span>Android 8.0+ · 781 KB · 签名 v2/v3</span></span>
+    <a class="dl" href="download/jianjian-2.0.23.apk" download>下载</a>
+  </li>
+  <li>
+    <span class="ext zip">ZIP</span>
+    <span class="f"><b>源码完整包（含签名）</b><span>482 KB · app + www + tests + signing + 环境文档</span></span>
+    <a class="dl" href="download/jianjian-source-2.0.23-full.zip" download>下载</a>
+  </li>
+  <li>
+    <span class="ext zip">ZIP</span>
+    <span class="f"><b>源码包（无签名）</b><span>473 KB · 适合外发</span></span>
+    <a class="dl ghost" href="download/jianjian-source-2.0.23.zip" download>下载</a>
+  </li>
+  <li>
+    <span class="ext zip">ZIP</span>
+    <span class="f"><b>网页版站点</b><span>1.1 MB · 静态托管即用</span></span>
+    <a class="dl ghost" href="jianjian-site.zip" download>下载</a>
+  </li>
+</ul>
+
+<div class="tips">
+  <b>安装 APK</b>：下载后直接打开，系统可能询问“允许安装未知应用”，允许即可。<br>
+  <b>核对签名</b>：<code>apksigner verify --print-certs jianjian-2.0.23.apk</code><br>
+  <b>注意</b>：完整源码包含 keystore 与口令，请勿公开转发。
+</div>
+
+<footer>
+  本页为临时通道，失效后需重新生成 <span class="dot">·</span> <a href="https://github.com/ming-a1/jianjian-notes">GitHub 仓库</a> <span class="dot">·</span> <a href="https://ming-a1.github.io/jianjian-notes/">在线版</a>
+</footer>
+
+</div>
+</body>
+</html>
