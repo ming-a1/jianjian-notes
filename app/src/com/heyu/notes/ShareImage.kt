@@ -109,6 +109,35 @@ object ShareImage {
                             y += subL.height + m.i(40f)
                             continue
                         }
+                        if (single.url.startsWith("http://") || single.url.startsWith("https://")) {
+                            val sm = SiteFetcher.cached(ctx, single.url)
+                            if (sm != null) {
+                                val titleL = StaticLayout.Builder.obtain(
+                                    sm.title, 0, sm.title.length, paint(m.s(40f), p.text, bold = true), contentW - m.i(48f)
+                                ).setLineSpacing(0f, 1.4f).build()
+                                val subL = StaticLayout.Builder.obtain(
+                                    sm.host, 0, sm.host.length, paint(m.s(30f), p.text3), contentW - m.i(48f)
+                                ).setLineSpacing(0f, 1.4f).build()
+                                val desc = sm.description.take(160)
+                                val descL = if (desc.isNotBlank()) StaticLayout.Builder.obtain(
+                                    desc, 0, desc.length, paint(m.s(30f), p.text2), contentW - m.i(48f)
+                                ).setLineSpacing(0f, 1.4f).build() else null
+                                val descH = descL?.height ?: 0
+                                val bg = RectF(pad.toFloat(), (y - m.i(14f)).toFloat(), (W - pad).toFloat(),
+                                    (y + titleL.height + m.i(8f) + subL.height + m.i(6f) + descH + m.i(14f)).toFloat())
+                                pieces.add(Piece(titleL, pad + m.i(24f), y, bg, null))
+                                y += titleL.height + m.i(8f)
+                                pieces.add(Piece(subL, pad + m.i(24f), y, null, null))
+                                y += subL.height
+                                if (descL != null) {
+                                    y += m.i(6f)
+                                    pieces.add(Piece(descL, pad + m.i(24f), y, null, null))
+                                    y += descL.height
+                                }
+                                y += m.i(40f)
+                                continue
+                            }
+                        }
                     }
                     val img = single as? Inl.Img
                     val bmp = if (img != null) ImageStore.bitmap(ctx, img.src, contentW) else null

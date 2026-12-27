@@ -1,4 +1,4 @@
-/* Git 仓库链接 → 卡片（联网抓取仓库信息，失败时保留原链接） */
+/* Git 仓库 / 网站链接 → 卡片（联网抓取信息，失败保留原链接） */
 window.NX = window.NX || {};
 (function () {
   const C = {};
@@ -14,7 +14,8 @@ window.NX = window.NX || {};
     'github.com': 'GH', 'gitlab.com': 'GL', 'gitee.com': 'GE',
     'bitbucket.org': 'BB', 'codeberg.org': 'CB'
   };
-  const CACHE_PREFIX = 'nx-git-card:';
+  const GIT_CACHE = 'nx-git-card:';
+  const SITE_CACHE = 'nx-site-card:';
   const CACHE_TTL = 24 * 60 * 60 * 1000;
   const TIMEOUT = 6000;
 
@@ -35,13 +36,9 @@ window.NX = window.NX || {};
     return null;
   }
 
-  function cacheKey(info) {
-    return CACHE_PREFIX + info.host + ':' + info.owner + '/' + info.repo;
-  }
-
-  function readCache(info) {
+  function readCache(key) {
     try {
-      const raw = localStorage.getItem(cacheKey(info));
+      const raw = localStorage.getItem(key);
       if (!raw) return null;
       const v = JSON.parse(raw);
       if (!v || typeof v !== 'object' || !v.meta) return null;
@@ -50,10 +47,8 @@ window.NX = window.NX || {};
     } catch (e) { return null; }
   }
 
-  function writeCache(info, meta) {
-    try {
-      localStorage.setItem(cacheKey(info), JSON.stringify({ t: Date.now(), meta: meta }));
-    } catch (e) { }
+  function writeCache(key, meta) {
+    try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), meta: meta })); } catch (e) { }
   }
 
   function fmtStars(n) {
@@ -70,8 +65,21 @@ window.NX = window.NX || {};
     return parts.join(' · ');
   }
 
+  function timeoutFetch(url, asText) {
+    const ctrl = window.AbortController ? new window.AbortController() : null;
+    const timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, TIMEOUT);
+    return fetch(url, {
+      headers: { 'Accept': asText === 'json' ? 'application/json' : 'text/html' },
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      if (!r || !r.ok) throw new Error('HTTP ' + (r ? r.status : 'error'));
+      return asText === 'json' ? r.json() : r.text();
+    }).finally(function () { clearTimeout(timer); });
+  }
+
   function fetchMeta(info) {
-    const cached = readCache(info);
+    const key = GIT_CACHE + info.host + ':' + info.owner + '/' + info.repo;
+    const cached = readCache(key);
     if (cached) return Promise.resolve(cached);
     let url, pick;
     const enc = encodeURIComponent;
@@ -91,26 +99,16 @@ window.NX = window.NX || {};
       url = 'https://codeberg.org/api/v1/repos/' + enc(info.owner) + '/' + enc(info.repo);
       pick = d => ({ description: d.description || '', stars: Number(d.stars_count) || 0, language: d.language || '' });
     }
-    const ctrl = window.AbortController ? new window.AbortController() : null;
-    const timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, TIMEOUT);
-    return fetch(url, {
-      headers: { 'Accept': 'application/json' },
-      signal: ctrl ? ctrl.signal : undefined
-    }).then(function (r) {
-      if (!r || !r.ok) throw new Error('HTTP ' + (r ? r.status : 'error'));
-      return r.json();
-    }).then(function (data) {
+    return timeoutFetch(url, 'json').then(function (data) {
       const meta = pick(data || {});
-      writeCache(info, meta);
+      writeCache(key, meta);
       return meta;
-    }).catch(function () {
-      return null;
-    }).finally(function () { clearTimeout(timer); });
+    }).catch(function () { return null; });
   }
 
-  function card(info, meta) {
+  function gitCard(info, meta) {
     const a = document.createElement('a');
-    a.className = 'link-card';
+    a.className = 'link-card git-card';
     a.href = info.url;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
@@ -147,8 +145,111 @@ window.NX = window.NX || {};
     return a;
   }
 
+  /* ---------- 网站卡片 ---------- */
+  function siteInfo(raw) {
+    try {
+      const u = new URL(raw);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+      return { url: u.href, host: u.host.replace(/^www\./, '') };
+    } catch (e) { return null; }
+  }
+
+  function cleanText(s) {
+    return String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+  }
+
+  function parseSiteMeta(html, host) {
+    let title = '', desc = '';
+    try {
+      const doc = new window.DOMParser().parseFromString(html, 'text/html');
+      const metas = doc.querySelectorAll('meta');
+      for (let i = 0; i < metas.length; i++) {
+        const m = metas[i];
+        const key = (m.getAttribute('property') || m.getAttribute('name') || '').toLowerCase();
+        const content = cleanText(m.getAttribute('content') || '');
+        if (!content) continue;
+        if (!title && (key === 'og:title' || key === 'twitter:title')) title = content;
+        if (!desc && (key === 'og:description' || key === 'description' || key === 'twitter:description')) desc = content;
+      }
+      if (!title) {
+        const t = doc.querySelector('title');
+        if (t) title = cleanText(t.textContent || '');
+      }
+    } catch (e) { return null; }
+    if (!title && !desc) return null;
+    if (!title) title = host;
+    return { title: title.slice(0, 160), description: desc.slice(0, 300), host: host };
+  }
+
+  function fetchSiteMeta(info) {
+    const key = SITE_CACHE + info.url;
+    const cached = readCache(key);
+    if (cached) return Promise.resolve(cached);
+    const enc = encodeURIComponent;
+    const candidates = [
+      './api/link?url=' + enc(info.url),
+      info.url,
+      'https://api.allorigins.win/raw?url=' + enc(info.url),
+      'https://api.codetabs.com/v1/proxy?quest=' + enc(info.url)
+    ];
+    let idx = 0;
+    function next() {
+      if (idx >= candidates.length) return Promise.resolve(null);
+      const target = candidates[idx++];
+      return timeoutFetch(target, 'text').then(function (html) {
+        const meta = parseSiteMeta(html, info.host);
+        if (meta) {
+          writeCache(key, meta);
+          return meta;
+        }
+        return next();
+      }).catch(function () { return next(); });
+    }
+    return next();
+  }
+
+  function siteCard(info, meta) {
+    const a = document.createElement('a');
+    a.className = 'link-card site-card';
+    a.href = info.url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.title = info.url;
+
+    const badge = document.createElement('span');
+    badge.className = 'lc-badge';
+    const h = meta.host || info.host;
+    badge.textContent = h && h[0] ? h[0].toUpperCase() : 'W';
+
+    const body = document.createElement('span');
+    body.className = 'lc-body';
+    const name = document.createElement('span');
+    name.className = 'lc-name';
+    name.textContent = meta.title || h;
+    const metaEl = document.createElement('span');
+    metaEl.className = 'lc-meta';
+    metaEl.textContent = h;
+    body.appendChild(name);
+    body.appendChild(metaEl);
+    if (meta.description) {
+      const desc = document.createElement('span');
+      desc.className = 'lc-desc';
+      desc.textContent = meta.description;
+      body.appendChild(desc);
+    }
+
+    const arrow = document.createElement('span');
+    arrow.className = 'lc-arrow';
+    arrow.textContent = '↗';
+
+    a.appendChild(badge);
+    a.appendChild(body);
+    a.appendChild(arrow);
+    return a;
+  }
+
   function enhanceOne(p) {
-    if (p.closest('.link-card') || p.dataset && p.dataset.lcPending) return Promise.resolve();
+    if (p.closest('.link-card') || (p.dataset && p.dataset.lcPending)) return Promise.resolve();
     const anchors = p.querySelectorAll('a');
     if (anchors.length !== 1) return Promise.resolve();
     const a = anchors[0];
@@ -157,20 +258,29 @@ window.NX = window.NX || {};
       return n !== a && !(n.nodeType === 3 && !n.textContent.trim());
     });
     if (extra) return Promise.resolve();
-    const info = parse(a.getAttribute('href') || a.textContent);
-    if (!info) return Promise.resolve();
+    const href = a.getAttribute('href') || a.textContent;
+    const gi = parse(href);
     if (p.dataset) p.dataset.lcPending = '1';
-    return fetchMeta(info).then(function (meta) {
-      if (p.dataset) delete p.dataset.lcPending;
-      if (!meta) return; /* 抓取失败：保留原链接 */
+    const done = function () { if (p.dataset) delete p.dataset.lcPending; };
+    if (gi) {
+      return fetchMeta(gi).then(function (meta) {
+        done();
+        if (!meta) return;
+        if (!p.isConnected) return;
+        p.replaceWith(gitCard(gi, meta));
+      }).catch(done);
+    }
+    const si = siteInfo(href);
+    if (!si) { done(); return Promise.resolve(); }
+    return fetchSiteMeta(si).then(function (meta) {
+      done();
+      if (!meta) return;
       if (!p.isConnected) return;
-      p.replaceWith(card(info, meta));
-    }).catch(function () {
-      if (p.dataset) delete p.dataset.lcPending;
-    });
+      p.replaceWith(siteCard(si, meta));
+    }).catch(done);
   }
 
-  /* 只把「整段就是一个 Git 链接」的段落转成卡片；抓取失败时保持链接不变 */
+  /* 只把「整段就是一个链接」的段落转成卡片；抓取失败时保持链接不变 */
   C.enhance = function (root) {
     if (!root) return Promise.resolve();
     const ps = Array.prototype.slice.call(root.querySelectorAll('p'));

@@ -1,7 +1,7 @@
 {
-  "version": "2.0.25",
-  "code": 30,
-  "url": "https://cdn.jsdelivr.net/gh/ming-a1/jianjian-notes@main/apk/jianjian-2.0.25.apk",
-  "mirror": "https://github.com/ming-a1/jianjian-notes/releases/download/v2.0.25/jianjian-2.0.25.apk",
-  "notes": "• Git 链接卡片改为联网抓取仓库信息（描述 / stars / 语言）\n• 抓取失败或超时自动回退为普通链接\n• 24 小时本地缓存，减少 GitHub API 请求\n• 网页版 + App 预览 + 分享长图同步"
+  "version": "2.0.26",
+  "code": 31,
+  "url": "https://cdn.jsdelivr.net/gh/ming-a1/jianjian-notes@main/apk/jianjian-2.0.26.apk",
+  "mirror": "https://github.com/ming-a1/jianjian-notes/releases/download/v2.0.26/jianjian-2.0.26.apk",
+  "notes": "• 新增普通网站链接卡片：自动抓取网页标题 / 描述 / 域名\n• 与 Git 仓库卡片共用卡片样式；抓取失败或超时回退普通链接\n• 24 小时本地缓存\n• 网页版支持同源代理 / 直连 / 公共代理逐级回退；App 直接联网抓取"
 }

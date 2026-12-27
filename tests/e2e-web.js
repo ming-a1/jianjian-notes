@@ -54,6 +54,10 @@ function makeDom() {
         if (u.indexOf('https://api.github.com/repos/ming-a1/ghost') === 0) {
           return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) });
         }
+        if (u.indexOf('api/link') !== -1 && u.indexOf('example.org') !== -1) {
+          const html = '<html><head><title>示例站点</title><meta name="description" content="一个示例网站"></head></html>';
+          return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(html), json: () => Promise.resolve({}) });
+        }
         return Promise.reject(new Error('offline'));
       };
       window.URL.createObjectURL = () => 'blob:fake';
@@ -107,26 +111,35 @@ function makeDom() {
     '',
     'https://github.com/ming-a1/jianjian-notes',
     '',
-    'https://github.com/ming-a1/ghost'
+    'https://github.com/ming-a1/ghost',
+    '',
+    'https://example.org/page',
+    '',
+    'https://fail.example.com/'
   ].join('\n');
   type($('#editor'), md);
   await sleep(800);
   click($$('#mode-seg button').find(b => b.dataset.mode === 'read'));
   await waitFor(() => $$('#preview h1').length > 0, '预览渲染');
-  await waitFor(() => $$('#preview .link-card').length === 1, 'Git 卡片渲染');
+  await waitFor(() => $$('#preview .git-card').length === 1, 'Git 卡片渲染');
+  await waitFor(() => $$('#preview .site-card').length === 1, '网站卡片渲染');
   ok($('#preview h1').textContent.includes('标题一'), 'H1 渲染');
   ok($$('#preview table').length === 1, '表格渲染');
   ok($$('#preview pre code').length >= 1, '代码块渲染');
   ok($$('#preview input.task-list-item-checkbox').length === 2, '任务清单渲染');
   ok($$('#preview .footnotes').length === 1, '脚注渲染');
   ok($('#preview').innerHTML.includes('hljs'), '代码高亮');
-  ok($$('#preview .link-card').length === 1, 'Git 链接转卡片');
-  ok($('#preview .link-card .lc-name').textContent === 'ming-a1/jianjian-notes', '卡片显示仓库名');
-  ok($('#preview .link-card .lc-meta').textContent.includes('GitHub'), '卡片显示来源');
-  ok($('#preview .link-card .lc-meta').textContent.includes('★ 1.2k'), '卡片显示 stars');
-  ok($('#preview .link-card .lc-desc').textContent.includes('本地优先'), '卡片显示描述');
-  ok($('#preview .link-card').getAttribute('href') === 'https://github.com/ming-a1/jianjian-notes', '卡片链接地址');
+  ok($$('#preview .git-card').length === 1, 'Git 链接转卡片');
+  ok($('#preview .git-card .lc-name').textContent === 'ming-a1/jianjian-notes', '卡片显示仓库名');
+  ok($('#preview .git-card .lc-meta').textContent.includes('GitHub'), '卡片显示来源');
+  ok($('#preview .git-card .lc-meta').textContent.includes('★ 1.2k'), '卡片显示 stars');
+  ok($('#preview .git-card .lc-desc').textContent.includes('本地优先'), '卡片显示描述');
+  ok($('#preview .git-card').getAttribute('href') === 'https://github.com/ming-a1/jianjian-notes', '卡片链接地址');
   ok($$('#preview p a').some(a => (a.getAttribute('href') || '').includes('ming-a1/ghost')), '抓取失败回退链接');
+  ok($('#preview .site-card .lc-name').textContent === '示例站点', '网站卡片标题');
+  ok($('#preview .site-card .lc-meta').textContent.includes('example.org'), '网站卡片域名');
+  ok($('#preview .site-card .lc-desc').textContent.includes('一个示例网站'), '网站卡片描述');
+  ok($$('#preview p a').some(a => (a.getAttribute('href') || '').includes('fail.example.com')), '网站失败回退链接');
   ok(!!$('#preview .code-card'), '代码块工具栏');
   const codeBtns = $$('#preview .code-card .code-btn').map(b => b.textContent);
   ok(['折叠', '展开'].some(t => codeBtns.includes(t)), '折叠按钮');

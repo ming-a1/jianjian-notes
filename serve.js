@@ -74,8 +74,65 @@ function proxyDav(payload, cb) {
   } catch (e) { cb(e); }
 }
 
+/* 链接卡片：同源抓取网页 HTML（本地/自建服务可用；静态托管上不存在此接口时前端会自动回退） */
+function proxyLink(target, cb) {
+  try {
+    const u = new URL(target);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return cb(new Error('仅支持 http/https'));
+    let redirects = 0;
+    function go(cur) {
+      const mod = cur.protocol === 'https:' ? httpsMod : http;
+      const req = mod.request({
+        method: 'GET',
+        hostname: cur.hostname,
+        port: cur.port || (cur.protocol === 'https:' ? 443 : 80),
+        path: cur.pathname + (cur.search || ''),
+        headers: {
+          'User-Agent': 'Mozilla/5.0 JianjianNotes LinkCard',
+          'Accept': 'text/html,application/xhtml+xml'
+        },
+        timeout: 8000,
+        rejectUnauthorized: false
+      }, res => {
+        if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirects < 4) {
+          redirects++;
+          res.resume();
+          try { go(new URL(res.headers.location, cur)); } catch (e) { cb(e); }
+          return;
+        }
+        const chunks = [];
+        let size = 0;
+        res.on('data', c => {
+          size += c.length;
+          if (size <= 512 * 1024) chunks.push(c);
+          else res.destroy();
+        });
+        res.on('end', () => cb(null, { status: res.statusCode, body: Buffer.concat(chunks).toString('utf8') }));
+        res.on('error', cb);
+      });
+      req.on('timeout', () => req.destroy(new Error('上游超时')));
+      req.on('error', cb);
+      req.end();
+    }
+    go(u);
+  } catch (e) { cb(e); }
+}
+
 http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]);
+  if (p === '/api/link' && req.method === 'GET') {
+    let target = '';
+    try { target = new URL(req.url, 'http://127.0.0.1').searchParams.get('url') || ''; } catch (e) { }
+    if (!target) { res.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'BAD_REQUEST' })); return; }
+    proxyLink(target, (err, out) => {
+      if (err || !out) {
+        res.writeHead(502, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: String((err && err.message) || err) }));
+      } else {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }).end(out.body || '');
+      }
+    });
+    return;
+  }
   if (p === '/api/dav' && req.method === 'POST') {
     let raw = '';
     req.on('data', c => { raw += c; if (raw.length > 24 * 1024 * 1024) req.destroy(); });

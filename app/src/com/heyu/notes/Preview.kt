@@ -58,6 +58,9 @@ object Preview {
         if (single is Inl.Link) {
             val gl = GitLink.parse(single.url)
             if (gl != null) return gitPlaceholder(ctx, single, gl, p, base)
+            if (single.url.startsWith("http://") || single.url.startsWith("https://")) {
+                return sitePlaceholder(ctx, single, p, base)
+            }
         }
         val img = single as? Inl.Img
         if (img != null) {
@@ -97,6 +100,68 @@ object Preview {
             parent.addView(card, idx)
         }
         return tv
+    }
+
+    /** 普通网站链接：先显示可点链接，联网抓到标题/描述后替换成卡片；失败保留链接 */
+    private fun sitePlaceholder(ctx: Context, link: Inl.Link, p: Palette, base: Float): View {
+        val tv = Ui.textView(ctx, Md.render(ctx, listOf(link), p, base, p.text), base, p.text)
+        tv.setLineSpacing(Ui.dp(ctx, 4f).toFloat(), 1.55f)
+        tv.movementMethod = LinkMovementMethod.getInstance()
+        tv.layoutParams = marginParams(ctx, 5, 5)
+        SiteFetcher.fetch(ctx, link.url) { meta ->
+            if (meta == null) return@fetch
+            val parent = tv.parent as? ViewGroup ?: return@fetch
+            val idx = parent.indexOfChild(tv)
+            if (idx < 0) return@fetch
+            val card = siteCard(ctx, link.url, meta, p)
+            parent.removeViewAt(idx)
+            parent.addView(card, idx)
+        }
+        return tv
+    }
+
+    private fun siteCard(ctx: Context, url: String, meta: SiteMeta, p: Palette): View {
+        val row = LinearLayout(ctx)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.setPadding(Ui.dp(ctx, 12f), Ui.dp(ctx, 10f), Ui.dp(ctx, 12f), Ui.dp(ctx, 10f))
+        row.background = Ui.ripple(
+            Ui.rounded(p.bg2, 10, ctx, p.border, 1),
+            Theme.alpha(p.accent, 0.10f)
+        )
+        row.isClickable = true
+        row.setOnClickListener { SiteFetcher.open(ctx, url) }
+
+        val badge = Ui.textView(ctx, SiteFetcher.badge(meta), 12f, p.accent)
+        badge.setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+        badge.gravity = Gravity.CENTER
+        badge.background = Ui.rounded(p.accentSoft, 8, ctx)
+        row.addView(badge, LinearLayout.LayoutParams(Ui.dp(ctx, 34f), Ui.dp(ctx, 34f)))
+
+        val col = LinearLayout(ctx)
+        col.orientation = LinearLayout.VERTICAL
+        col.setPadding(Ui.dp(ctx, 12f), 0, Ui.dp(ctx, 8f), 0)
+        val title = Ui.textView(ctx, meta.title, 14f, p.text)
+        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+        title.maxLines = 1
+        title.ellipsize = android.text.TextUtils.TruncateAt.END
+        col.addView(title)
+        col.addView(Ui.hint(ctx, meta.host, p, 11.5f))
+        if (meta.description.isNotBlank()) {
+            val desc = Ui.textView(ctx, meta.description, 11.5f, p.text2)
+            desc.maxLines = 2
+            desc.ellipsize = android.text.TextUtils.TruncateAt.END
+            desc.setLineSpacing(Ui.dp(ctx, 2f).toFloat(), 1.4f)
+            desc.setPadding(0, Ui.dp(ctx, 3f), 0, 0)
+            col.addView(desc)
+        }
+        row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+
+        val arrow = Ui.textView(ctx, "↗", 16f, p.text3)
+        row.addView(arrow)
+
+        row.layoutParams = marginParams(ctx, 6, 6)
+        return row
     }
 
     /** Git 仓库链接 → 卡片（带仓库描述 / stars / 语言） */
