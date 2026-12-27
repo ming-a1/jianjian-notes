@@ -96,7 +96,8 @@ object ShareImage {
                             val titleL = StaticLayout.Builder.obtain(
                                 gl.name, 0, gl.name.length, paint(m.s(40f), p.text, bold = true), contentW - m.i(48f)
                             ).setLineSpacing(0f, 1.4f).build()
-                            val sub = gl.hostLabel + " · " + gl.url
+                            val cacheMeta = GitMeta.cached(ctx, gl)
+                            val sub = GitMeta.metaText(gl, cacheMeta) + " · " + gl.url
                             val subL = StaticLayout.Builder.obtain(
                                 sub, 0, sub.length, paint(m.s(30f), p.text3), contentW - m.i(48f)
                             ).setLineSpacing(0f, 1.4f).build()

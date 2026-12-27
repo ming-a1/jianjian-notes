@@ -41,6 +41,7 @@ window.NX = window.NX || {};
       '.sc-body .lc-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;}',
       '.sc-body .lc-name{font-size:14px;font-weight:650;color:' + p.text + ';}',
       '.sc-body .lc-meta{font-size:11.5px;color:' + p.text3 + ';}',
+      '.sc-body .lc-desc{font-size:12px;color:' + p.text2 + ';line-height:1.5;margin-top:3px;}',
       '.sc-body .lc-arrow{color:' + p.text3 + ';font-size:15px;}',
       '.sc-body strong{font-weight:680;}',
       '.sc-body blockquote{margin:.9em 0;padding:.4em 1em;border-left:3px solid ' + p.accent + ';background:' + p.quoteBg + ';color:' + p.text2 + ';border-radius:0 8px 8px 0;}',
@@ -127,7 +128,7 @@ window.NX = window.NX || {};
       '<div class="sc-body">' + NX.md.render(note.content || '') + '</div>' +
       '<div class="sc-foot"><span>简笺 · Markdown 笔记</span><span>' + dateStr + '</span></div>';
     const body = card.querySelector('.sc-body');
-    if (window.NX && NX.linkCard) NX.linkCard.enhance(body);
+    if (window.NX && NX.linkCard) await NX.linkCard.enhance(body);
     postProcess(body);
     /* 正文首行是一级标题且与标题重复时去掉，避免图片里出现两遍 */
     const first = body.firstElementChild;

@@ -1,7 +1,7 @@
 {
-  "version": "2.0.24",
-  "code": 29,
-  "url": "https://cdn.jsdelivr.net/gh/ming-a1/jianjian-notes@main/apk/jianjian-2.0.24.apk",
-  "mirror": "https://github.com/ming-a1/jianjian-notes/releases/download/v2.0.24/jianjian-2.0.24.apk",
-  "notes": "• 新增 Git 仓库链接卡片：GitHub / GitLab / Gitee / Bitbucket / Codeberg\n• Markdown 中整段为仓库链接时自动转成卡片（网页版 + App 预览）\n• 点击卡片直接打开仓库；分享长图同样显示卡片"
+  "version": "2.0.25",
+  "code": 30,
+  "url": "https://cdn.jsdelivr.net/gh/ming-a1/jianjian-notes@main/apk/jianjian-2.0.25.apk",
+  "mirror": "https://github.com/ming-a1/jianjian-notes/releases/download/v2.0.25/jianjian-2.0.25.apk",
+  "notes": "• Git 链接卡片改为联网抓取仓库信息（描述 / stars / 语言）\n• 抓取失败或超时自动回退为普通链接\n• 24 小时本地缓存，减少 GitHub API 请求\n• 网页版 + App 预览 + 分享长图同步"
 }

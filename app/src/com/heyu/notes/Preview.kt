@@ -2,6 +2,8 @@ package com.heyu.notes
 
 import android.content.Context
 import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
 import android.text.method.LinkMovementMethod
 import android.util.TypedValue
 import android.view.Gravity
@@ -55,7 +57,7 @@ object Preview {
         val single = b.inl.singleOrNull()
         if (single is Inl.Link) {
             val gl = GitLink.parse(single.url)
-            if (gl != null) return gitCard(ctx, gl, p)
+            if (gl != null) return gitPlaceholder(ctx, single, gl, p, base)
         }
         val img = single as? Inl.Img
         if (img != null) {
@@ -79,8 +81,26 @@ object Preview {
         return tv
     }
 
-    /** Git 仓库链接 → 卡片 */
-    private fun gitCard(ctx: Context, g: GitLinkInfo, p: Palette): View {
+    /** 先显示普通可点链接；联网抓到仓库信息后替换成卡片，抓取失败则保留链接 */
+    private fun gitPlaceholder(ctx: Context, link: Inl.Link, g: GitLinkInfo, p: Palette, base: Float): View {
+        val tv = Ui.textView(ctx, Md.render(ctx, listOf(link), p, base, p.text), base, p.text)
+        tv.setLineSpacing(Ui.dp(ctx, 4f).toFloat(), 1.55f)
+        tv.movementMethod = LinkMovementMethod.getInstance()
+        tv.layoutParams = marginParams(ctx, 5, 5)
+        GitMeta.fetch(ctx, g) { meta ->
+            if (meta == null) return@fetch
+            val parent = tv.parent as? ViewGroup ?: return@fetch
+            val idx = parent.indexOfChild(tv)
+            if (idx < 0) return@fetch
+            val card = gitCard(ctx, g, meta, p)
+            parent.removeViewAt(idx)
+            parent.addView(card, idx)
+        }
+        return tv
+    }
+
+    /** Git 仓库链接 → 卡片（带仓库描述 / stars / 语言） */
+    private fun gitCard(ctx: Context, g: GitLinkInfo, meta: RepoMeta, p: Palette): View {
         val row = LinearLayout(ctx)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
@@ -106,7 +126,15 @@ object Preview {
         name.maxLines = 1
         name.ellipsize = android.text.TextUtils.TruncateAt.END
         col.addView(name)
-        col.addView(Ui.hint(ctx, g.hostLabel + " · 点击打开仓库", p, 11.5f))
+        col.addView(Ui.hint(ctx, GitMeta.metaText(g, meta), p, 11.5f))
+        if (meta.description.isNotBlank()) {
+            val desc = Ui.textView(ctx, meta.description, 11.5f, p.text2)
+            desc.maxLines = 2
+            desc.ellipsize = android.text.TextUtils.TruncateAt.END
+            desc.setLineSpacing(Ui.dp(ctx, 2f).toFloat(), 1.4f)
+            desc.setPadding(0, Ui.dp(ctx, 3f), 0, 0)
+            col.addView(desc)
+        }
         row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
         val arrow = Ui.textView(ctx, "↗", 16f, p.text3)

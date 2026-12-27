@@ -46,6 +46,16 @@ function makeDom() {
         matches: false, media: q, onchange: null,
         addEventListener() { }, removeEventListener() { }, addListener() { }, removeListener() { }, dispatchEvent() { return false; }
       });
+      window.fetch = function (url) {
+        const u = String(url && url.url ? url.url : url);
+        if (u.indexOf('https://api.github.com/repos/ming-a1/jianjian-notes') === 0) {
+          return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ description: '本地优先的 Markdown 笔记', stargazers_count: 1234, language: 'Kotlin' }) });
+        }
+        if (u.indexOf('https://api.github.com/repos/ming-a1/ghost') === 0) {
+          return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) });
+        }
+        return Promise.reject(new Error('offline'));
+      };
       window.URL.createObjectURL = () => 'blob:fake';
       window.URL.revokeObjectURL = () => { };
       window.scrollTo = () => { };
@@ -95,12 +105,15 @@ function makeDom() {
     '',
     '[^1]: 脚注内容',
     '',
-    'https://github.com/ming-a1/jianjian-notes'
+    'https://github.com/ming-a1/jianjian-notes',
+    '',
+    'https://github.com/ming-a1/ghost'
   ].join('\n');
   type($('#editor'), md);
   await sleep(800);
   click($$('#mode-seg button').find(b => b.dataset.mode === 'read'));
   await waitFor(() => $$('#preview h1').length > 0, '预览渲染');
+  await waitFor(() => $$('#preview .link-card').length === 1, 'Git 卡片渲染');
   ok($('#preview h1').textContent.includes('标题一'), 'H1 渲染');
   ok($$('#preview table').length === 1, '表格渲染');
   ok($$('#preview pre code').length >= 1, '代码块渲染');
@@ -110,6 +123,10 @@ function makeDom() {
   ok($$('#preview .link-card').length === 1, 'Git 链接转卡片');
   ok($('#preview .link-card .lc-name').textContent === 'ming-a1/jianjian-notes', '卡片显示仓库名');
   ok($('#preview .link-card .lc-meta').textContent.includes('GitHub'), '卡片显示来源');
+  ok($('#preview .link-card .lc-meta').textContent.includes('★ 1.2k'), '卡片显示 stars');
+  ok($('#preview .link-card .lc-desc').textContent.includes('本地优先'), '卡片显示描述');
+  ok($('#preview .link-card').getAttribute('href') === 'https://github.com/ming-a1/jianjian-notes', '卡片链接地址');
+  ok($$('#preview p a').some(a => (a.getAttribute('href') || '').includes('ming-a1/ghost')), '抓取失败回退链接');
   ok(!!$('#preview .code-card'), '代码块工具栏');
   const codeBtns = $$('#preview .code-card .code-btn').map(b => b.textContent);
   ok(['折叠', '展开'].some(t => codeBtns.includes(t)), '折叠按钮');
