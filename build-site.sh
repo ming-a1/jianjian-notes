@@ -4,6 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIST="$ROOT/dist"
 SITE="$DIST/site"
+PATH="$ROOT/tools/bin:$PATH"
 
 rm -rf "$SITE"
 mkdir -p "$SITE"

@@ -1,0 +1,30 @@
+# 构建产物与工具链（可重新生成/体积大）
+build/
+build-native/
+dist/
+tools/
+*.apk
+*.idsig
+*.aab
+
+# 签名材料（公开仓库禁止提交；私有备份仓库单独保存）
+signing/
+*.p12
+*.jks
+*.keystore
+*.key
+*.pem
+*.pass
+*.pk8
+
+# 测试依赖与缓存
+tests/node_modules/
+tests/browsers/
+tests/.npm-cache/
+node_modules/
+.npm-cache/
+
+# 系统/编辑器
+.DS_Store
+.idea/
+*.iml

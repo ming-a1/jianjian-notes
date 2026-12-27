@@ -3,21 +3,26 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-JDK="${JAVA_HOME:-$ROOT/tools/jdk-17.0.21+9}"
+if [ -n "${JAVA_HOME:-}" ]; then JDK="$JAVA_HOME"; else
+  JDK="$(ls -d "$ROOT"/tools/jdk* 2>/dev/null | grep -v '\.tar' | head -1)"; JDK="${JDK:-$ROOT/tools/jdk-17.0.21+9}"
+fi
 SDK="${ANDROID_SDK_ROOT:-$ROOT/tools/sdk}"
-BT="$SDK/build-tools/34.0.0"
-AJAR="$SDK/platforms/android-34/android.jar"
+BT="${ANDROID_BUILD_TOOLS:-$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)}"
+AJAR="${ANDROID_JAR:-$(ls -d "$SDK"/platforms/android-* 2>/dev/null | sort -V | tail -1)/android.jar}"
 KOTLINC="$ROOT/tools/kotlin/kotlinc/bin/kotlinc"
 KSTDLIB="$ROOT/tools/kotlin/kotlinc/lib/kotlin-stdlib.jar"
 APP="$ROOT/app"
 OUT="$ROOT/build-native"
 DIST="$ROOT/dist"
-VER="${VERSION_NAME:-2.0.23}"
-VCODE="${VERSION_CODE:-28}"
+VER="${VERSION_NAME:-2.0.24}"
+VCODE="${VERSION_CODE:-29}"
 NAME="jianjian-${VER}.apk"
 
-export PATH="$JDK/bin:$PATH"
+export PATH="$ROOT/tools/bin:$JDK/bin:$PATH"
 export JAVA_HOME="$JDK"
+# 路径含中文时需要 UTF-8 locale，否则 javac 的 @file / apksigner 会报 unmappable characters
+export LANG="${LANG:-C.UTF-8}" LC_ALL="${LC_ALL:-C.UTF-8}"
+export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8"
 
 mkdir -p "$DIST"
 rm -rf "$OUT"

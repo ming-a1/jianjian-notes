@@ -1,7 +1,7 @@
 {
-  "version": "2.0.23",
-  "code": 28,
-  "url": "https://cdn.jsdelivr.net/gh/ming-a1/jianjian-notes@main/apk/jianjian-2.0.23.apk",
-  "mirror": "https://github.com/ming-a1/jianjian-notes/releases/download/v2.0.23/jianjian-2.0.23.apk",
-  "notes": "• 全新图标：靛蓝→紫渐变 + 白色 M↓\n• App 自适应图标（含圆形）与网页 favicon/PWA 图标同步"
+  "version": "2.0.24",
+  "code": 29,
+  "url": "https://cdn.jsdelivr.net/gh/ming-a1/jianjian-notes@main/apk/jianjian-2.0.24.apk",
+  "mirror": "https://github.com/ming-a1/jianjian-notes/releases/download/v2.0.24/jianjian-2.0.24.apk",
+  "notes": "• 新增 Git 仓库链接卡片：GitHub / GitLab / Gitee / Bitbucket / Codeberg\n• Markdown 中整段为仓库链接时自动转成卡片（网页版 + App 预览）\n• 点击卡片直接打开仓库；分享长图同样显示卡片"
 }

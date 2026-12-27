@@ -89,7 +89,27 @@ object ShareImage {
                     y += m.i(18f)
                 }
                 is Block.Para -> {
-                    val img = b.inl.singleOrNull() as? Inl.Img
+                    val single = b.inl.singleOrNull()
+                    if (single is Inl.Link) {
+                        val gl = GitLink.parse(single.url)
+                        if (gl != null) {
+                            val titleL = StaticLayout.Builder.obtain(
+                                gl.name, 0, gl.name.length, paint(m.s(40f), p.text, bold = true), contentW - m.i(48f)
+                            ).setLineSpacing(0f, 1.4f).build()
+                            val sub = gl.hostLabel + " · " + gl.url
+                            val subL = StaticLayout.Builder.obtain(
+                                sub, 0, sub.length, paint(m.s(30f), p.text3), contentW - m.i(48f)
+                            ).setLineSpacing(0f, 1.4f).build()
+                            val bg = RectF(pad.toFloat(), (y - m.i(14f)).toFloat(), (W - pad).toFloat(),
+                                (y + titleL.height + m.i(10f) + subL.height + m.i(14f)).toFloat())
+                            pieces.add(Piece(titleL, pad + m.i(24f), y, bg, null))
+                            y += titleL.height + m.i(10f)
+                            pieces.add(Piece(subL, pad + m.i(24f), y, null, null))
+                            y += subL.height + m.i(40f)
+                            continue
+                        }
+                    }
+                    val img = single as? Inl.Img
                     val bmp = if (img != null) ImageStore.bitmap(ctx, img.src, contentW) else null
                     if (bmp != null && bmp.width > 0) {
                         val w = contentW

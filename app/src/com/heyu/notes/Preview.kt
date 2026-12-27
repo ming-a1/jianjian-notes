@@ -52,7 +52,12 @@ object Preview {
     }
 
     private fun paraView(ctx: Context, b: Block.Para, p: Palette, base: Float): View {
-        val img = b.inl.singleOrNull() as? Inl.Img
+        val single = b.inl.singleOrNull()
+        if (single is Inl.Link) {
+            val gl = GitLink.parse(single.url)
+            if (gl != null) return gitCard(ctx, gl, p)
+        }
+        val img = single as? Inl.Img
         if (img != null) {
             val maxW = ctx.resources.displayMetrics.widthPixels - Ui.dp(ctx, 56f)
             val bmp = ImageStore.bitmap(ctx, img.src, maxW)
@@ -72,6 +77,43 @@ object Preview {
         tv.movementMethod = LinkMovementMethod.getInstance()
         tv.layoutParams = marginParams(ctx, 5, 5)
         return tv
+    }
+
+    /** Git 仓库链接 → 卡片 */
+    private fun gitCard(ctx: Context, g: GitLinkInfo, p: Palette): View {
+        val row = LinearLayout(ctx)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.setPadding(Ui.dp(ctx, 12f), Ui.dp(ctx, 10f), Ui.dp(ctx, 12f), Ui.dp(ctx, 10f))
+        row.background = Ui.ripple(
+            Ui.rounded(p.bg2, 10, ctx, p.border, 1),
+            Theme.alpha(p.accent, 0.10f)
+        )
+        row.isClickable = true
+        row.setOnClickListener { GitLink.open(ctx, g.url) }
+
+        val badge = Ui.textView(ctx, g.badge, 11f, p.accent)
+        badge.setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+        badge.gravity = Gravity.CENTER
+        badge.background = Ui.rounded(p.accentSoft, 8, ctx)
+        row.addView(badge, LinearLayout.LayoutParams(Ui.dp(ctx, 34f), Ui.dp(ctx, 34f)))
+
+        val col = LinearLayout(ctx)
+        col.orientation = LinearLayout.VERTICAL
+        col.setPadding(Ui.dp(ctx, 12f), 0, Ui.dp(ctx, 8f), 0)
+        val name = Ui.textView(ctx, g.name, 14f, p.text)
+        name.setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+        name.maxLines = 1
+        name.ellipsize = android.text.TextUtils.TruncateAt.END
+        col.addView(name)
+        col.addView(Ui.hint(ctx, g.hostLabel + " · 点击打开仓库", p, 11.5f))
+        row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+
+        val arrow = Ui.textView(ctx, "↗", 16f, p.text3)
+        row.addView(arrow)
+
+        row.layoutParams = marginParams(ctx, 6, 6)
+        return row
     }
 
     private fun codeView(ctx: Context, lang: String, code: String, p: Palette, base: Float): View {

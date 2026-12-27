@@ -93,7 +93,9 @@ function makeDom() {
     '',
     '脚注引用[^1]',
     '',
-    '[^1]: 脚注内容'
+    '[^1]: 脚注内容',
+    '',
+    'https://github.com/ming-a1/jianjian-notes'
   ].join('\n');
   type($('#editor'), md);
   await sleep(800);
@@ -105,6 +107,9 @@ function makeDom() {
   ok($$('#preview input.task-list-item-checkbox').length === 2, '任务清单渲染');
   ok($$('#preview .footnotes').length === 1, '脚注渲染');
   ok($('#preview').innerHTML.includes('hljs'), '代码高亮');
+  ok($$('#preview .link-card').length === 1, 'Git 链接转卡片');
+  ok($('#preview .link-card .lc-name').textContent === 'ming-a1/jianjian-notes', '卡片显示仓库名');
+  ok($('#preview .link-card .lc-meta').textContent.includes('GitHub'), '卡片显示来源');
   ok(!!$('#preview .code-card'), '代码块工具栏');
   const codeBtns = $$('#preview .code-card .code-btn').map(b => b.textContent);
   ok(['折叠', '展开'].some(t => codeBtns.includes(t)), '折叠按钮');

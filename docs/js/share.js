@@ -36,6 +36,12 @@ window.NX = window.NX || {};
       '.sc-body ul,.sc-body ol{padding-left:1.4em;margin:.6em 0;}',
       '.sc-body li{margin:.2em 0;}',
       '.sc-body a{color:' + p.accent + ';text-decoration:none;}',
+      '.sc-body .link-card{display:flex;align-items:center;gap:12px;margin:.85em 0;padding:12px 14px;border:1px solid ' + p.border + ';border-radius:12px;background:' + p.quoteBg + ';text-decoration:none;color:' + p.text + ';}',
+      '.sc-body .lc-badge{width:34px;height:34px;border-radius:8px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:' + p.accent + ';color:#fff;font-weight:700;font-size:11px;}',
+      '.sc-body .lc-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;}',
+      '.sc-body .lc-name{font-size:14px;font-weight:650;color:' + p.text + ';}',
+      '.sc-body .lc-meta{font-size:11.5px;color:' + p.text3 + ';}',
+      '.sc-body .lc-arrow{color:' + p.text3 + ';font-size:15px;}',
       '.sc-body strong{font-weight:680;}',
       '.sc-body blockquote{margin:.9em 0;padding:.4em 1em;border-left:3px solid ' + p.accent + ';background:' + p.quoteBg + ';color:' + p.text2 + ';border-radius:0 8px 8px 0;}',
       '.sc-body code{font-family:SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:' + p.codeBg + ';color:' + p.codeText + ';padding:.12em .36em;border-radius:5px;}',
@@ -121,6 +127,7 @@ window.NX = window.NX || {};
       '<div class="sc-body">' + NX.md.render(note.content || '') + '</div>' +
       '<div class="sc-foot"><span>简笺 · Markdown 笔记</span><span>' + dateStr + '</span></div>';
     const body = card.querySelector('.sc-body');
+    if (window.NX && NX.linkCard) NX.linkCard.enhance(body);
     postProcess(body);
     /* 正文首行是一级标题且与标题重复时去掉，避免图片里出现两遍 */
     const first = body.firstElementChild;
